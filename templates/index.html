@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f8ff">
+  <title>StreamCost | Cost-per-Stream Estimator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="StreamCost home">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span>Stream<span class="brand-accent">Cost</span></span>
+    </a>
+    <span class="topbar-label"><span class="status-dot"></span> Cloud cost estimator</span>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">VIDEO DELIVERY PLANNER</p>
+        <h1>What will your stream cost?</h1>
+        <p class="intro-copy">Estimate storage, delivery bandwidth, and compute costs before your next video launch.</p>
+      </div>
+      <div class="assumption-badge">
+        <span class="badge-icon" aria-hidden="true">i</span>
+        <span>Illustrative pricing assumptions<br><strong>Not an Azure quotation</strong></span>
+      </div>
+    </section>
+
+    <div class="dashboard">
+      <section class="panel input-panel" aria-labelledby="inputs-title">
+        <div class="panel-heading">
+          <div class="heading-icon" aria-hidden="true">✦</div>
+          <div>
+            <h2 id="inputs-title">Your streaming plan</h2>
+            <p>Enter your expected usage to get an estimate.</p>
+          </div>
+        </div>
+
+        <form id="estimate-form" novalidate>
+          <label class="field" for="video-size">
+            <span class="field-label">Video size</span>
+            <span class="input-wrap">
+              <input id="video-size" name="video_size_gb" type="number" min="0.01" max="10000" step="any" value="2" required>
+              <span class="input-unit">GB</span>
+            </span>
+            <span class="field-hint">The size of one complete video file.</span>
+          </label>
+
+          <label class="field" for="viewers">
+            <span class="field-label">Number of viewers</span>
+            <span class="input-wrap">
+              <input id="viewers" name="viewers" type="number" min="1" max="1000000" step="1" value="100" required>
+              <span class="input-unit">people</span>
+            </span>
+            <span class="field-hint">Each viewer streams the full video once.</span>
+          </label>
+
+          <label class="field" for="streaming-hours">
+            <span class="field-label">Streaming duration</span>
+            <span class="input-wrap">
+              <input id="streaming-hours" name="streaming_hours" type="number" min="0.01" max="10000" step="any" value="1" required>
+              <span class="input-unit">hours</span>
+            </span>
+            <span class="field-hint">How long each viewer watches.</span>
+          </label>
+
+          <label class="field" for="storage-months">
+            <span class="field-label">Storage duration</span>
+            <span class="input-wrap">
+              <input id="storage-months" name="storage_months" type="number" min="0.01" max="1200" step="any" value="1" required>
+              <span class="input-unit">months</span>
+            </span>
+            <span class="field-hint">How long the video stays stored.</span>
+          </label>
+
+          <button class="estimate-button" type="submit">
+            <span>Calculate estimate</span><span aria-hidden="true">→</span>
+          </button>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+        </form>
+
+        <div class="rate-note">
+          <h3>Rates used in this estimate</h3>
+          <p>Storage <strong>₹{{ "%.2f"|format(rates.storage_per_gb_month) }}</strong> / GB-month</p>
+          <p>Bandwidth <strong>₹{{ "%.2f"|format(rates.bandwidth_per_gb) }}</strong> / GB delivered</p>
+          <p>Compute <strong>₹{{ "%.2f"|format(rates.compute_per_stream_hour) }}</strong> / viewer-hour</p>
+          <span>Sample values only. Change rates in <code>app.py</code>.</span>
+        </div>
+      </section>
+
+      <section class="results-column" aria-label="Estimated costs">
+        <div class="total-card">
+          <div class="total-topline">
+            <span class="total-label">TOTAL ESTIMATED COST</span>
+            <span class="total-symbol" aria-hidden="true">₹</span>
+          </div>
+          <p class="total-value" id="total-cost" aria-live="polite">₹0.00</p>
+          <p class="total-caption">For the usage entered above</p>
+          <div class="per-stream">
+            <span>Cost per stream / viewer</span>
+            <strong id="per-stream-cost">₹0.00</strong>
+          </div>
+        </div>
+
+        <div class="panel breakdown-panel">
+          <div class="section-title">
+            <div>
+              <h2>Cost breakdown</h2>
+              <p>See what contributes to your estimate.</p>
+            </div>
+            <span class="currency-tag">INR · ₹</span>
+          </div>
+
+          <div class="cost-cards">
+            <article class="cost-card storage-card">
+              <span class="cost-icon" aria-hidden="true">▤</span>
+              <div><p>Storage</p><strong id="storage-cost">₹0.00</strong></div>
+              <span class="cost-context">GB × months</span>
+            </article>
+            <article class="cost-card bandwidth-card">
+              <span class="cost-icon" aria-hidden="true">↗</span>
+              <div><p>Bandwidth</p><strong id="bandwidth-cost">₹0.00</strong></div>
+              <span class="cost-context">GB delivered</span>
+            </article>
+            <article class="cost-card compute-card">
+              <span class="cost-icon" aria-hidden="true">⌘</span>
+              <div><p>Compute</p><strong id="compute-cost">₹0.00</strong></div>
+              <span class="cost-context">Viewer-hours</span>
+            </article>
+          </div>
+
+          <div class="chart-heading">
+            <div><h3>Cost comparison</h3><p>Relative share of each service cost</p></div>
+            <span class="chart-caption">INR</span>
+          </div>
+          <div id="cost-chart" class="cost-chart" role="img" aria-label="Cost comparison chart">
+            <div class="chart-row" data-cost="storage">
+              <span class="chart-label">Storage</span>
+              <div class="chart-track"><div class="chart-bar storage-bar"></div></div>
+              <span class="chart-value" id="chart-storage">₹0.00</span>
+            </div>
+            <div class="chart-row" data-cost="bandwidth">
+              <span class="chart-label">Bandwidth</span>
+              <div class="chart-track"><div class="chart-bar bandwidth-bar"></div></div>
+              <span class="chart-value" id="chart-bandwidth">₹0.00</span>
+            </div>
+            <div class="chart-row" data-cost="compute">
+              <span class="chart-label">Compute</span>
+              <div class="chart-track"><div class="chart-bar compute-bar"></div></div>
+              <span class="chart-value" id="chart-compute">₹0.00</span>
+            </div>
+          </div>
+          <p id="result-status" class="result-status" aria-live="polite">Enter your plan and calculate an estimate.</p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="page-footer">
+      <span>StreamCost Estimator</span>
+      <span>Estimates are for learning and planning only, not billing advice.</span>
+    </footer>
+  </main>
+</body>
+</html>
