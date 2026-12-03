@@ -9,6 +9,7 @@ A beginner-friendly Flask dashboard that estimates video streaming costs from st
 - Python 3.9 or later
 - `pip`
 
+
 ## Run locally
 
 Open a terminal in this project folder and run:
